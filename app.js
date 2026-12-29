@@ -1,5 +1,5 @@
-import {canvas,clamp,paperTexture,stoneTexture,makeSeal,impression,paintMark,paintMeter,setGlyphData,getCharacters} from './art.js?v=2';
-import {initialBrushState,brushPendingFrom,drawBrushTo,paintBrush,paintRestingTip} from './brush.js?v=2';
+import {canvas,clamp,paperTexture,stoneTexture,makeSeal,impression,paintMark,paintMeter,setGlyphData,getCharacters} from './art.js?v=3';
+import {initialBrushState,brushPendingFrom,drawBrushTo,paintBrush,paintRestingTip} from './brush.js?v=3';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const paper=$('#paper'),paperLayer=$('#paper-texture'),drawing=$('#drawing'),draw=drawing.getContext('2d'),seal=$('#seal'),phrase=$('#phrase'),preview=$('#stamp-preview'),ghost=$('#ghost');

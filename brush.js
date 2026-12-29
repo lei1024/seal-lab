@@ -1,6 +1,6 @@
 // Continuous brush: streamed pointer samples, curved centre line, pressure and
 // direction-aware bristles. Dry gaps are transparent, never white erasures.
-import {clamp,hash} from './art.js?v=2';
+import {clamp,hash} from './art.js?v=3';
 const mix=(a,b,t)=>a+(b-a)*t;
 const distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
 function cat(a,b,c,d,t){return .5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t)}
@@ -9,13 +9,18 @@ function pressure(p){return clamp(p.pressure??.55,.09,1)}
 function widthFor(p,speed,held=0){
  // A mouse has no true pressure sensor. Dwell and velocity provide its
  // virtual pressure; genuine pen/touch pressure is preserved.
- const force=pressure(p),slow=1/(1+speed*.30),dwell=clamp(held/290,0,1);
- return clamp((8+force*25)*(.52+.48*slow)+dwell*(5+force*4),4,37);
+ const force=pressure(p),slow=1/(1+speed*.96),dwell=clamp(held/290,0,1);
+ return clamp((8+force*30)*(.29+.71*slow)+dwell*(5+force*4),3.6,38);
 }
 function dryFor(ink,length,speed,force){
- return clamp((.69-clamp(ink-length/4200,.03,1))*1.9+Math.max(0,speed-.85)*.12-force*.11,0,.84);
+ const speedDry=clamp((speed-.34)/1.72,0,1);
+ // A fast flick separates the bristles even on a freshly dipped brush.
+ return clamp((.73-clamp(ink-length/4200,.03,1))*1.62+speedDry*.77-force*.13,0,.86);
 }
-function inkColor(ctx,ink){ctx.fillStyle='#1a1611';ctx.globalAlpha=.98}
+function inkColor(ctx,ink,speed=0,dry=0){
+ const speedWash=clamp((speed-.3)/2.4,0,1),wash=clamp(speedWash*.62+(1-ink)*.25+dry*.16,0,1);
+ const r=Math.round(19+wash*72),g=Math.round(16+wash*68),b=Math.round(12+wash*60);ctx.fillStyle='rgb('+r+','+g+','+b+')';ctx.globalAlpha=.99-wash*.18
+}
 function dot(ctx,p,r,ink,seed){
  const dry=dryFor(ink,0,0,pressure(p));inkColor(ctx,ink);ctx.beginPath();
  if(dry<.25){ctx.ellipse(p.x,p.y,r*.88,r,-.33,0,Math.PI*2)}
@@ -33,7 +38,7 @@ function quad(ctx,ax,ay,anx,any,awL,awR,bx,by,bnx,bny,bwL,bwR){
  ctx.lineTo(bx+dx+bnx*bwR,by+dy+bny*bwR);ctx.lineTo(bx+dx+bnx*bwL,by+dy+bny*bwL);ctx.closePath();
 }
 function strandPatch(ctx,st,next,ink,seed,dry){
- inkColor(ctx,ink);ctx.beginPath();
+ inkColor(ctx,ink,next.velocity,dry);ctx.beginPath();
  const a=st.width,b=next.width,nx=next.nx,ny=next.ny;
  if(dry<.18){
   // Continuous filled ribbon with a subtly irregular, organic edge.
@@ -87,7 +92,7 @@ export function drawBrushTo(ctx,stroke,st,end,{finished=false,held=0}={}){
    const tx=dx/l,ty=dy/l;let nx=-ty,ny=tx;
    if(nx*st.nx+ny*st.ny<-.25){nx=-nx;ny=-ny}
    if(st.length<.01){st.nx=nx;st.ny=ny}
-   const speed=mix(st.velocity,targetSpeed,.17),force=mix(pressure(b),pressure(c),t),p={pressure:force};
+   const speed=mix(st.velocity,targetSpeed,.36),force=mix(pressure(b),pressure(c),t),p={pressure:force};
    let desired=widthFor(p,speed,dt>90?dt-60:0);
    if(finished){
     let remaining=dist*(1-t);
@@ -95,7 +100,7 @@ export function drawBrushTo(ctx,stroke,st,end,{finished=false,held=0}={}){
     const release=stroke.endDwell>100?0:clamp((speed-.09)*.65,0,.93);
     desired*=mix(1-release,1,clamp(remaining/42,0,1));
    }
-   const width=mix(st.width,desired,.24),length=st.length+l,ink=clamp(stroke.ink-length/4200,.04,1),dry=dryFor(stroke.ink,length,speed,force);
+   const width=mix(st.width,desired,.39),length=st.length+l,ink=clamp(stroke.ink-length/4200,.04,1),dry=dryFor(stroke.ink,length,speed,force);
    const next={x,y,nx,ny,width,velocity:speed,length,ready:true,at:i};
    strandPatch(ctx,st,next,ink,stroke.seed,dry);
    Object.assign(st,next)

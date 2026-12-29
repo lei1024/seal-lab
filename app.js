@@ -1,5 +1,6 @@
-import {canvas,clamp,paperTexture,stoneTexture,makeSeal,impression,paintMark,paintMeter,setGlyphData,getCharacters} from './art.js?v=3';
-import {initialBrushState,brushPendingFrom,drawBrushTo,paintBrush,paintRestingTip} from './brush.js?v=3';
+import {canvas,clamp,hash,paperTexture,stoneTexture,makeSeal,impression,paintMark,paintMeter,setGlyphData,getCharacters} from './art.js?v=4';
+import {findStampPosition,mountArtwork,mounts} from './composition.js?v=4';
+import {initialBrushState,brushPendingFrom,drawBrushTo,paintBrush,paintRestingTip} from './brush.js?v=4';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const paper=$('#paper'),paperLayer=$('#paper-texture'),drawing=$('#drawing'),draw=drawing.getContext('2d'),seal=$('#seal'),phrase=$('#phrase'),preview=$('#stamp-preview'),ghost=$('#ghost');
@@ -8,12 +9,22 @@ const W=640,H=1600,KEY='lei-seal-lab-v1';
 const phrases=['鱼鸟','云山','山水','自得','见山','听雨','风月','清欢','闲云','白露','知足','山川','自在','且慢','不争','心安','春风','天地','松风','一念','云深不知处','山高水长','万物有灵','乐在其中','自在如风','行云流水'];
 const seed=()=>Math.floor(Math.random()*0x7fffffff);
 const sheet=(kind='plain')=>({id:crypto.randomUUID?.()||String(Date.now())+Math.random(),kind,seed:seed(),actions:[]});
-const defaults=()=>({version:1,phrase:'鱼鸟',shape:'square',relief:false,material:0,paste:1,brush:1,stampSize:120,active:0,sheets:[sheet()]});
+const defaults=()=>({version:1,pigment:'pine',widthScale:1,guide:false,phrase:'鱼鸟',shape:'square',relief:false,material:0,paste:1,brush:1,stampSize:120,active:0,sheets:[sheet()]});
 function restore(){
- try{let s=JSON.parse(localStorage.getItem(KEY));if(s?.version===1&&Array.isArray(s.sheets)&&s.sheets.length&&s.sheets.every(p=>Array.isArray(p.actions)&&['plain','red','grid'].includes(p.kind))){return {...defaults(),...s,active:clamp(s.active,0,s.sheets.length-1)}}}catch{}return defaults()
+ try{let s=JSON.parse(localStorage.getItem(KEY));if(s?.version===1&&Array.isArray(s.sheets)&&s.sheets.length&&s.sheets.every(p=>Array.isArray(p.actions)&&['plain','red','aged','mist','grid'].includes(p.kind))){return {...defaults(),...s,active:clamp(s.active,0,s.sheets.length-1)}}}catch{}return defaults()
 }
 let state=restore(),currentStroke=null,brushState=null,strokePointer=null,strokeRect=null,paperPointers=new Map(),twoFinger=null,press=null,raf=0,saveTimer,toastTimer,fontLoaded=false,stampSeed=89,historyTimer=0,fontRefreshPending=false;
 const getSheet=()=>state.sheets[state.active];
+const paperNames={plain:'素宣 · 生纸',red:'洒金 · 红笺',aged:'古笺 · 茶色',mist:'山岚 · 淡青',grid:'米格 · 临帖'};
+const inkNames={pine:'松烟',indigo:'花青',tea:'赭墨',cinnabar:'朱砂'};
+function renderTools(){
+ $('#paper-name').textContent=paperNames[getSheet().kind]||paperNames.plain;
+ $('#ink-name').textContent=inkNames[state.pigment]||inkNames.pine;
+ $$('[data-ink]').forEach(b=>setSelected(b,b.dataset.ink===state.pigment));
+ $$('[data-nib]').forEach(b=>setSelected(b,Number(b.dataset.nib)===state.widthScale));
+ $('#composition-grid').hidden=!state.guide;$('#guide').setAttribute('aria-pressed',String(state.guide));
+ $('#studio-status').textContent=getSheet().actions.length?'第 '+(state.active+1)+' 纸 · '+getSheet().actions.length+' 笔印':'一纸一印，任意挥洒';
+}
 function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{if(currentStroke){save();return}try{localStorage.setItem(KEY,JSON.stringify(state))}catch{toast('浏览器存储已满，可下载当前作品。')}},450)}
 window.addEventListener('pagehide',()=>{if(currentStroke)commitStroke();try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}})
 function toast(t){clearTimeout(toastTimer);$('#toast').textContent=t;$('#toast').classList.add('show');toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),1800)}
@@ -72,7 +83,7 @@ function updateHistory(){
  })
 }
 function scheduleHistory(){
- clearTimeout(historyTimer);historyTimer=setTimeout(()=>{if(currentStroke){scheduleHistory();return}updateHistory()},170)
+ renderTools();clearTimeout(historyTimer);historyTimer=setTimeout(()=>{if(currentStroke){scheduleHistory();return}updateHistory()},170)
 }
 function selectSheet(animate=true){currentStroke=null;strokePointer=null;paperPointers.clear();twoFinger=null;clearLive();renderPaper();buildBase();scheduleHistory();meters();save();if(animate){paper.classList.remove('fresh');void paper.offsetWidth;paper.classList.add('fresh')}}
 function newSheet(kind=getSheet().kind){if(currentStroke&&!twoFinger)commitStroke();if(!getSheet().actions.length){getSheet().kind=kind;getSheet().seed=seed();selectSheet();return}
@@ -95,7 +106,7 @@ function commitStroke(){
  currentStroke=null;strokePointer=null;cancelAnimationFrame(raf);raf=0;
  s.finished=true;s.duration=Math.max(0,performance.now()-s.points[0].t);s.endDwell=Math.max(0,performance.now()-s.points.at(-1).t);
  if(s.points.length===1){paintBrush(baseCtx,s)}else{drawBrushTo(wetCtx,s,brushState,s.points.length-1,{finished:true,held:s.duration});baseCtx.drawImage(wet,0,0)}
- const length=brushState?.length||0;state.brush=clamp(state.brush-length/5600-.012-Math.min(s.duration,350)*.000025,.035,1);
+ const length=brushState?.length||0;state.brush=clamp(state.brush-length*(s.widthScale||1)/5600-.012-Math.min(s.duration,350)*.000025,.035,1);
  getSheet().actions.push(s);clearLive();scheduleHistory();meters();save();
  if(fontRefreshPending){fontRefreshPending=false;setTimeout(()=>{if(currentStroke){fontRefreshPending=true;return}renderSeal();buildBase();scheduleHistory()},180)}
 }
@@ -105,7 +116,7 @@ paper.addEventListener('pointerdown',e=>{
  try{paper.setPointerCapture(e.pointerId)}catch{/* Window fallback handles release. */}
  paperPointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startY:e.clientY});
  if(paperPointers.size>=2){currentStroke=null;strokePointer=null;clearLive();twoFinger={start:[...paperPointers.values()].reduce((a,p)=>a+p.y,0)/paperPointers.size,switched:false};return}
- strokeRect=paper.getBoundingClientRect();strokePointer=e.pointerId;brushState=initialBrushState();currentStroke={kind:'stroke',points:[point(e)],ink:state.brush,seed:seed(),finished:false};renderCurrent()
+ strokeRect=paper.getBoundingClientRect();strokePointer=e.pointerId;brushState=initialBrushState();currentStroke={kind:'stroke',points:[point(e)],ink:state.brush,pigment:state.pigment,widthScale:state.widthScale,seed:seed(),finished:false};renderCurrent()
 });
 function movePaper(e){
  if(!paperPointers.has(e.pointerId))return;const p=paperPointers.get(e.pointerId);p.x=e.clientX;p.y=e.clientY;
@@ -207,7 +218,7 @@ async function landStone(f,x,y,size,target,local,fromDrag=false){
 }
 function defaultStamp(){
  if(flight)return;
- const target=getSheet(),n=target.actions.filter(a=>a.kind==='mark').length,x=W*.235+(n%3)*W*.06,y=H*.737-(n%5)*H*.038;
+ const target=getSheet(),n=target.actions.filter(a=>a.kind==='mark').length,{x,y}=findStampPosition(baseCtx,state.stampSize,state.shape,n);
  if(reduceMotion()){putStamp(target,x,y,state.stampSize,spec());renderSeal();return}
  const p=paper.getBoundingClientRect(),f=makeMovingStone();
  landStone(f,p.left+x/W*p.width,p.top+y/H*p.height,state.stampSize,target,{x,y})
@@ -255,13 +266,33 @@ let composing=false;phrase.addEventListener('compositionstart',()=>composing=tru
 function updatePhrase(){state.phrase=getCharacters(phrase.value).join('');updateSeal();save()}
 $('#brush-ink').addEventListener('click',()=>{state.brush=1;meters();save();toast('墨已蘸满')})
 $('#paste').addEventListener('click',()=>{state.paste=1;stampSeed=seed();renderSeal();meters();save();animateStamp();toast('印泥已蘸满')})
+$$('[data-ink]').forEach(b=>b.addEventListener('click',()=>{state.pigment=b.dataset.ink;state.brush=1;renderTools();meters();save()}))
+$$('[data-nib]').forEach(b=>b.addEventListener('click',()=>{state.widthScale=Number(b.dataset.nib);renderTools();save()}))
+$('#guide').addEventListener('click',()=>{state.guide=!state.guide;renderTools();save()})
+$('#focus-mode').addEventListener('click',()=>{if(flight){toast('等待印石归位');return}if(currentStroke)commitStroke();const active=document.body.classList.toggle('focus-paper');$('#focus-mode').setAttribute('aria-pressed',String(active));$('#focus-mode span').textContent=active?'收纸':'展纸';$('#focus-mode').setAttribute('aria-label',active?'返回工作台':'展纸书写')})
 $('#new').addEventListener('click',()=>newSheet())
 $('#undo').addEventListener('click',undo)
 $('#download').addEventListener('click',()=>{const c=canvas(W,H),g=c.getContext('2d');g.drawImage(paperLayer,0,0);g.globalCompositeOperation='multiply';g.drawImage(base,0,0);c.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='seal-lab-'+new Date().toISOString().slice(0,10)+'.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)},'image/png')})
+let mountChoice='silk',mountRaf=0;
+function workSettings(){return {mount:mountChoice,title:$('#work-title').value,signature:$('#work-signature').value,date:new Date().toLocaleDateString('zh-CN'),label:$('#work-label').checked}}
+function mountedPreview(){cancelAnimationFrame(mountRaf);mountRaf=requestAnimationFrame(()=>{const mounted=mountArtwork(paperLayer,base,workSettings(),.5),dst=$('#mounted');dst.width=mounted.width;dst.height=mounted.height;dst.getContext('2d').drawImage(mounted,0,0);$$('[data-mount]').forEach(b=>{b.classList.toggle('chosen',b.dataset.mount===mountChoice);b.setAttribute('aria-pressed',String(b.dataset.mount===mountChoice))})})}
+$('#gallery').addEventListener('click',()=>{if(currentStroke)commitStroke();if(flight){toast('等待印石归位后装裱');return}const p=getSheet(),settings=p.mount||{};mountChoice=mounts[settings.mount]?settings.mount:'silk';$('#work-title').value=settings.title||'';$('#work-signature').value=settings.signature||'';$('#work-label').checked=settings.label!==false;$('#mount-dialog').showModal();mountedPreview()})
+$('#close-mount').addEventListener('click',()=>$('#mount-dialog').close());
+$('#mount-dialog').addEventListener('close',()=>{getSheet().mount=workSettings();save()});
+$$('[data-mount]').forEach(b=>b.addEventListener('click',()=>{mountChoice=b.dataset.mount;mountedPreview()}));
+for(const id of ['work-title','work-signature','work-label'])$('#'+id).addEventListener('input',mountedPreview);
+$('#save-mounted').addEventListener('click',()=>{const button=$('#save-mounted');button.disabled=true;const detail=canvas(W*2,H*2),g=detail.getContext('2d');g.scale(2,2);for(const a of getSheet().actions)drawAction(g,a);const c=mountArtwork(paperLayer,detail,workSettings(),2);c.toBlob(blob=>{button.disabled=false;if(!blob){toast('导出失败，请重试');return}const a=document.createElement('a');a.download='印间-'+($('#work-title').value.trim()||'无题')+'.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast('装裱作品已导出')},'image/png')});
 $('#help').addEventListener('click',()=>$('#instructions').showModal());$('#close-help').addEventListener('click',()=>$('#instructions').close())
-window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement||$('#instructions').open)return;if(e.key.toLowerCase()==='n'){newSheet();e.preventDefault()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){undo();e.preventDefault()}})
+window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement||$('#instructions').open||$('#mount-dialog').open)return;if(e.key.toLowerCase()==='n'){newSheet();e.preventDefault()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){undo();e.preventDefault()}})
 function drawSwatches(){
- for(const b of $$('[data-paper]')){const c=b.querySelector('canvas'),g=c.getContext('2d'),tex=paperTexture(b.dataset.paper,99);if(b.dataset.paper==='grid')g.drawImage(tex,32,80,288,288,0,0,c.width,c.height);else g.drawImage(tex,100,240,440,440,0,0,c.width,c.height)}
+ for(const b of $$('[data-paper]')){
+  const c=b.querySelector('canvas'),g=c.getContext('2d'),kind=b.dataset.paper,tone={plain:'#f4efe1',red:'#b52b21',aged:'#e9d8b5',mist:'#edefe5',grid:'#f4efe1'}[kind];
+  g.fillStyle=tone;g.fillRect(0,0,c.width,c.height);
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){g.fillStyle=hash(x,y,32)<.5?'rgba(60,46,29,.06)':'rgba(255,255,255,.12)';g.fillRect(x,y,1,1)}
+  if(kind==='red'){g.fillStyle='#d8ad63';for(let i=0;i<21;i++)g.fillRect(Math.floor(hash(i,1,3)*24),Math.floor(hash(i,3,5)*24),.7,.7)}
+  if(kind==='mist'){g.fillStyle='#9cafaa66';g.beginPath();g.moveTo(0,24);g.lineTo(0,16);g.quadraticCurveTo(10,10,24,18);g.lineTo(24,24);g.fill()}
+  if(kind==='grid'){g.strokeStyle='#c04f3e88';g.lineWidth=.6;g.strokeRect(3,3,18,18);g.beginPath();g.moveTo(3,3);g.lineTo(21,21);g.moveTo(21,3);g.lineTo(3,21);g.moveTo(12,3);g.lineTo(12,21);g.moveTo(3,12);g.lineTo(21,12);g.stroke()}
+ }
  for(const b of $$('[data-stone]')){const c=b.querySelector('canvas');c.getContext('2d').drawImage(stoneTexture(Number(b.dataset.stone),220,220),0,0,48,48)}
 }
 drawSwatches();selectSheet(false);renderSeal();

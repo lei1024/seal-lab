@@ -12,13 +12,13 @@ const paperCache=new Map();
 export function paperTexture(kind,seed=82){
  const key=kind+seed;if(paperCache.has(key))return paperCache.get(key);
  const w=640,h=1600,c=canvas(w,h),ctx=c.getContext('2d'),d=ctx.createImageData(w,h),a=d.data;
- const red=kind==='red',random=rng(seed);
+ const red=kind==='red',aged=kind==='aged',mist=kind==='mist',random=rng(seed);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=(y*w+x)*4,p=noise(x/180,y/210,seed),q=noise(x/48,y/74,seed+7),r=noise(x/13,y/20,seed+17),grain=hash(x,y,seed)-.5;
   const direction=Math.sin((x+y*.32+noise(x/80,y/80,seed+4)*11)/1.6)*.8;
   let n=(p-.5)*9+(q-.5)*6+(r-.5)*3+grain*4+direction*1.7;
   if(red){a[i]=clamp(181+n*2.6,0,255);a[i+1]=clamp(43+n*1.25,0,255);a[i+2]=clamp(33+n*1.2,0,255)}
-  else{a[i]=clamp(244+n,0,255);a[i+1]=clamp(239+n,0,255);a[i+2]=clamp(225+n*1.3,0,255)}
+  else{const t=aged?[233,216,181]:mist?[237,239,229]:[244,239,225],edge=aged?Math.pow(Math.max(Math.abs(x/w-.5),Math.abs(y/h-.5))*2,4)*8:0;a[i]=clamp(t[0]+n-edge,0,255);a[i+1]=clamp(t[1]+n-edge*1.3,0,255);a[i+2]=clamp(t[2]+n*1.3-edge*1.8,0,255)}
   a[i+3]=255
  }
  ctx.putImageData(d,0,0);
@@ -27,6 +27,23 @@ export function paperTexture(kind,seed=82){
  for(let i=0;i<36000;i++){let x=random()*w,y=random()*h,l=2+random()*14,theta=-.65+random()*2.5;ctx.strokeStyle=red?(random()<.5?'rgba(252,213,173,.055)':'rgba(75,10,7,.055)'):(random()<.55?'rgba(255,255,250,.31)':'rgba(150,135,103,.095)');ctx.lineWidth=.3+random()*.8;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+Math.cos(theta)*l*.4,y+Math.sin(theta)*l*.4,x+Math.cos(theta)*l,y+Math.sin(theta)*l);ctx.stroke()}
  for(let i=0;i<92;i++){let x=random()*w,y=random()*h,l=15+random()*84,theta=random()*Math.PI*2;ctx.strokeStyle=red?'rgba(245,206,133,.18)':'rgba(151,136,104,.115)';ctx.lineWidth=.4+random()*.65;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+Math.cos(theta+.9)*l*.32,y+Math.sin(theta+.9)*l*.32,x+Math.cos(theta-.6)*l*.7,y+Math.sin(theta-.6)*l*.7,x+Math.cos(theta)*l,y+Math.sin(theta)*l);ctx.stroke()}
  if(red){for(let i=0;i<3400;i++){const x=random()*w,y=random()*h,size=.25+Math.pow(random(),6)*2.4;ctx.fillStyle=['#d8af62','#e8c471','#b98a48','#f8d594'][i%4];ctx.globalAlpha=.19+random()*.65;ctx.beginPath();ctx.ellipse(x,y,size,size*(.35+random()*.8),random()*3,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
+ if(mist){
+  // Faint, original ink wash: layered unbroken ridges low on the sheet,
+  // softened into the paper. Writing remains the subject.
+  const mistRnd=rng(seed+441);
+  for(let layer=0;layer<4;layer++){
+   const base=h*(.84+layer*.041),amp=80+layer*19;
+   const ridge=x=>base-amp*(.33+.51*noise(x/(166-layer*19),layer*4,seed+layer*44)+.15*noise(x/40,layer*8,seed+layer*19)+.05*noise(x/9,layer*5,seed+layer*22));
+   const grad=ctx.createLinearGradient(0,base-amp-25,0,base+105);
+   grad.addColorStop(0,'rgba(85,106,106,'+(.07+layer*.018)+')');grad.addColorStop(.48,'rgba(102,122,116,'+(.058+layer*.016)+')');grad.addColorStop(1,'rgba(102,122,116,0)');
+   ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(0,h);ctx.lineTo(0,ridge(0));for(let x=0;x<=w;x+=3)ctx.lineTo(x,ridge(x));ctx.lineTo(w,h);ctx.closePath();ctx.fill();
+   ctx.save();ctx.lineCap='round';
+   // Broken dry marks follow the ridgeline, with different sizes and gaps.
+   for(let i=0;i<270;i++){let x=mistRnd()*w,y=ridge(x)+mistRnd()*45,spread=2+mistRnd()*16;ctx.strokeStyle='rgba(79,105,100,'+(.006+mistRnd()*.022)+')';ctx.lineWidth=.6+mistRnd()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+spread*.28,y+spread*.9,x+spread*.5,y+spread*1.6);ctx.stroke()}
+   ctx.restore();
+  }
+ }
+ if(aged){for(let i=0;i<55;i++){const x=random()*w,y=random()*h,r=2+random()*9;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(139,95,42,.07)');g.addColorStop(1,'rgba(139,95,42,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}}
  if(kind==='grid'){
   const margin=32,cell=288,top=80;ctx.lineWidth=1.25;ctx.strokeStyle='rgba(193,64,47,.48)';ctx.strokeRect(margin,top,cell*2,cell*5);
   for(let row=0;row<5;row++)for(let col=0;col<2;col++){let x=margin+cell*col,y=top+cell*row;

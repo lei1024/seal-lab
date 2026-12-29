@@ -7,7 +7,7 @@
 <title>印 · Seal Lab</title>
 <meta name="description" content="一方印石，一张宣纸。独立实现的数字篆刻与毛笔书写实验。">
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="quiet-head"><a href="https://github.com/lei1024/seal-lab" title="关于 Seal Lab">印 <span>Seal Lab</span></a><button id="help" aria-label="查看操作说明" title="使用说明">?</button></header>
@@ -16,6 +16,8 @@
     <div id="paper" aria-label="宣纸，在此书写或拖入印章">
       <canvas id="paper-texture" width="640" height="1600"></canvas>
       <canvas id="drawing" width="640" height="1600" aria-label="毛笔绘画画布"></canvas>
+      <canvas id="wet-ink" width="640" height="1600" aria-hidden="true"></canvas>
+      <canvas id="brush-tip" width="640" height="1600" aria-hidden="true"></canvas>
       <div id="stamp-preview" hidden></div>
     </div>
     <div class="paper-controls" aria-label="纸张">
@@ -56,6 +58,6 @@
   <div id="ghost" hidden></div>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
-<dialog id="instructions"><h2>落笔 · 落印</h2><p>直接在宣纸上写字，笔速与压力影响墨迹。点击印石落印，拖动可精确放置；按住印石后上下拖动可调整印章尺寸。</p><p>点击色样更换纸张和石料，点击墨条或朱砂补充墨量。双指向下滑动或按 N 换一张新纸；历史缩略图可返回之前的作品。支持撤销与下载 PNG。</p><p class="credit">交互灵感来自 <a href="https://huozhi.im/lab/seal" target="_blank" rel="noopener">Huozhi · Seal</a>，独立实现。小篆字体：王心怡、季旭昇 · <a href="https://xiaoxue.iis.sinica.edu.tw/chongxi/" target="_blank" rel="noopener">崇羲篆體</a>（CC BY-ND 3.0 TW）。仅供书画艺术创作。</p><button id="close-help">继续创作</button></dialog>
-<script type="module" src="app.js"></script>
+<dialog id="instructions"><h2>落笔 · 落印</h2><p>直接在宣纸上写字，笔速、按压时间、触控笔压力和墨量共同影响笔触与飞白。普通鼠标以速度和停留时间模拟压力。点击印石落印，拖动可精确放置；按住印石后上下拖动可调整印章尺寸。</p><p>点击色样更换纸张和石料，点击墨条或朱砂补充墨量。双指向下滑动或按 N 换一张新纸；历史缩略图可返回之前的作品。支持撤销与下载 PNG。</p><p class="credit">交互灵感来自 <a href="https://huozhi.im/lab/seal" target="_blank" rel="noopener">Huozhi · Seal</a>，独立实现。小篆字体：王心怡、季旭昇 · <a href="https://xiaoxue.iis.sinica.edu.tw/chongxi/" target="_blank" rel="noopener">崇羲篆體</a>（CC BY-ND 3.0 TW）。仅供书画艺术创作。</p><button id="close-help">继续创作</button></dialog>
+<script type="module" src="app.js?v=2"></script>
 </body></html>

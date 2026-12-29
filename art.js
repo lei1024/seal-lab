@@ -105,7 +105,12 @@ export function impression(spec){
  g.globalCompositeOperation='destination-out';for(let i=0;i<280;i++){g.globalAlpha=.25+r()*.5;g.fillStyle='#000';g.fillRect(r()*w,r()*h,.5+r()*2.1,.5+r()*2.1)}g.globalAlpha=1;g.globalCompositeOperation='source-over';return m
 }
 export function makeSeal(spec,back=false){
- const [w,h]=faceDimensions(spec.shape,512),c=canvas(w,h),g=c.getContext('2d'),tex=stoneTexture(spec.material,w,h),data=tex.getContext('2d').getImageData(0,0,w,h),out=g.createImageData(w,h),alpha=inkMask(spec.text,spec.shape,spec.relief,w,h,true).getContext('2d').getImageData(0,0,w,h).data;
+ const [w,h]=faceDimensions(spec.shape,512),c=canvas(w,h),g=c.getContext('2d'),tex=stoneTexture(spec.material,w,h);
+ if(back){
+  g.save();outline(g,spec.shape,1,1,w-2,h-2,27);g.clip();g.drawImage(tex,0,0);const light=g.createLinearGradient(0,0,w,h);light.addColorStop(0,'rgba(255,250,224,.25)');light.addColorStop(.5,'rgba(255,255,255,0)');light.addColorStop(1,'rgba(55,40,19,.16)');g.fillStyle=light;g.fillRect(0,0,w,h);g.restore();
+  outline(g,spec.shape,4,4,w-8,h-8,23);g.strokeStyle='rgba(245,237,207,.25)';g.lineWidth=6;g.stroke();return c
+ }
+ const data=tex.getContext('2d').getImageData(0,0,w,h),out=g.createImageData(w,h),alpha=inkMask(spec.text,spec.shape,spec.relief,w,h,true).getContext('2d').getImageData(0,0,w,h).data;
  const outer=canvas(w,h),o=outer.getContext('2d');outline(o,spec.shape,1,1,w-2,h-2,27);o.fill();const oa=o.getImageData(0,0,w,h).data;
  const ink=clamp(spec.ink,0,1),seed=spec.seed||90;const src=data.data,a=out.data;
  const get=(x,y)=>alpha[(clamp(y,0,h-1)*w+clamp(x,0,w-1))*4+3]/255;
@@ -127,25 +132,6 @@ export function makeSeal(spec,back=false){
  }g.putImageData(out,0,0);
  const gloss=g.createLinearGradient(0,0,w,h);gloss.addColorStop(0,'rgba(255,255,239,.17)');gloss.addColorStop(.54,'rgba(255,255,255,0)');gloss.addColorStop(1,'rgba(59,34,17,.11)');
  g.save();outline(g,spec.shape,1,1,w-2,h-2,27);g.clip();g.fillStyle=gloss;g.fillRect(0,0,w,h);g.restore();return c
-}
-export function paintStroke(ctx,stroke){
- const pts=stroke.points;if(!pts.length)return;const r=rng(stroke.seed),alpha=clamp(stroke.ink,.06,1);
- const paint=(x,y,rad,opacity,angle)=>{ctx.globalAlpha=opacity;ctx.fillStyle='#1c1813';ctx.beginPath();ctx.ellipse(x,y,Math.max(.45,rad*.88),Math.max(.54,rad),angle,0,Math.PI*2);ctx.fill()};
- const sample=[{...pts[0],speed:0,len:0}];let len=0;
- const cat=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
- for(let i=1;i<pts.length;i++){
-  const a=pts[Math.max(0,i-2)],b=pts[i-1],c=pts[i],d=pts[Math.min(pts.length-1,i+1)],dist=Math.hypot(c.x-b.x,c.y-b.y),speed=dist/Math.max(16,c.t-b.t),steps=Math.max(1,Math.ceil(dist/2.7));
-  for(let j=1;j<=steps;j++){const t=j/steps,x=cat(a.x,b.x,c.x,d.x,t),y=cat(a.y,b.y,c.y,d.y,t),p=sample.at(-1);len+=Math.hypot(x-p.x,y-p.y);sample.push({x,y,len,speed:mix(p.speed,speed,.12),pressure:mix(b.pressure||.5,c.pressure||.5,t)})}
- }
- let width=24;
- for(let i=0;i<sample.length;i++){const p=sample[i],prev=sample[Math.max(0,i-1)],pressure=p.pressure||.5;
-  const wanted=clamp(29/(1+p.speed*.65)*(.66+pressure),8.5,31);width=i===0?wanted:width*.94+wanted*.06;
-  const tail=stroke.finished&&len>22?clamp((len-p.len)/Math.min(95,len*.33),.055,1):1;
-  const depletion=clamp(alpha-p.len/6200,.06,1),rad=width*tail*(.975+r()*.05);
-  paint(p.x,p.y,rad,Math.min(1,.57+depletion*.48),-.24);
-  if(depletion<.43&&r()<.3){ctx.globalAlpha=.38*(.5-depletion);ctx.strokeStyle='#201a13';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(p.x-rad*.68,p.y-rad*.3);ctx.lineTo(p.x+rad*(r()-.45),p.y+rad*.52);ctx.stroke()}
- }
- ctx.globalAlpha=1;
 }
 export function paintMark(ctx,mark){
  const c=impression(mark),w=mark.size*(mark.shape==='long'?1.18:1),h=mark.size*(mark.shape==='long'?.77:1);

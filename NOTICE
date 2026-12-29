@@ -1,0 +1,19 @@
+Seal Lab
+
+Interaction inspiration: Huozhi · Seal https://huozhi.im/lab/seal
+Independent implementation; no reference-site code, textures, or assets are bundled.
+
+assets/chongxi.otf — Chong Xi Small Seal font / 崇羲篆體
+王心怡、季旭昇；中央研究院小學堂釋出。
+License: CC BY-ND 3.0 TW or later (unmodified original font)
+https://xiaoxue.iis.sinica.edu.tw/chongxi/copyright.htm
+https://creativecommons.org/licenses/by-nd/3.0/tw/
+Mirrored unmodified from https://github.com/SEKY443/OpenSmallSealConverter/blob/main/public/fonts/chongxi.otf
+Git blob ID: 616c5d7387579b0695029a620cec98e802184039
+SHA256: b5f52fe62e84b2b18ff4b586d9838d157e05925eca847ecd48c915ba4dcd735a
+
+assets/STCharacters.txt — OpenCC character conversion dictionary.
+https://github.com/BYVoid/OpenCC
+Apache License 2.0; license included in assets/OpenCC-LICENSE.txt.
+
+assets/glyph-codes.json is a list of supported code points, not a modified font.

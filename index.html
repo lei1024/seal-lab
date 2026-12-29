@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fdfdfc">
+<title>印 · Seal Lab</title>
+<meta name="description" content="一方印石，一张宣纸。独立实现的数字篆刻与毛笔书写实验。">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="quiet-head"><a href="https://github.com/lei1024/seal-lab" title="关于 Seal Lab">印 <span>Seal Lab</span></a><button id="help" aria-label="查看操作说明" title="使用说明">?</button></header>
+<main id="desk" aria-label="篆刻工作台">
+  <div class="paper-zone">
+    <div id="paper" aria-label="宣纸，在此书写或拖入印章">
+      <canvas id="paper-texture" width="640" height="1600"></canvas>
+      <canvas id="drawing" width="640" height="1600" aria-label="毛笔绘画画布"></canvas>
+      <div id="stamp-preview" hidden></div>
+    </div>
+    <div class="paper-controls" aria-label="纸张">
+      <button data-paper="plain" class="swatch selected" aria-label="素宣" title="素宣纸"><canvas width="24" height="24"></canvas></button>
+      <button data-paper="red" class="swatch" aria-label="洒金红纸" title="洒金红纸"><canvas width="24" height="24"></canvas></button>
+      <button data-paper="grid" class="swatch" aria-label="米字格" title="米字格练习纸"><canvas width="24" height="24"></canvas></button>
+    </div>
+    <button id="brush-ink" title="蘸墨 · 补充毛笔墨水" aria-label="蘸墨"><canvas width="12" height="260"></canvas></button>
+    <div class="paper-tools"><button id="undo" title="撤销 (⌘/Ctrl+Z)" aria-label="撤销">↶</button><button id="new" title="新纸 (N)" aria-label="新纸">＋</button><button id="download" title="下载 PNG" aria-label="下载 PNG">↓</button></div>
+  </div>
+  <div class="seal-zone">
+    <div class="stone-stage">
+      <canvas id="seal" width="580" height="580" role="button" tabindex="0" aria-label="印章，点击落印，拖到纸上放置，长按调整大小" title="点击落印 · 拖到纸上 · 长按调尺寸"></canvas>
+    </div>
+    <div class="seal-controls">
+      <div class="phrase-row">
+        <div class="slip"><input id="phrase" maxlength="8" autocomplete="off" spellcheck="false" value="鱼鸟" aria-label="印文，最多八字"></div>
+        <button id="random" class="swatch" aria-label="随机印文" title="随机印文">
+          <svg viewBox="0 0 24 26" width="23" height="25" aria-hidden="true"><path d="M6 11L8 23Q12 25 16 23L18 11ZM4 11H20M9 11L7 3M12 11V1M15 11L18 5" fill="none" stroke="#292824" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8V1" stroke="#c91525" stroke-width="1.7"/></svg>
+        </button>
+      </div>
+      <div class="shape-row" aria-label="印面形制">
+        <button class="swatch selected" data-shape="square" title="方印" aria-label="方印"><span class="shape square"></span></button>
+        <button class="swatch" data-shape="long" title="长印" aria-label="长印"><span class="shape long"></span></button>
+        <button class="swatch" data-shape="round" title="圆印" aria-label="圆印"><span class="shape round"></span></button>
+        <button id="relief" class="swatch" title="切换阳刻（朱文）" aria-label="切换阴刻和阳刻"><span class="shape relief">山</span></button>
+      </div>
+      <div class="material-row" aria-label="印石材质">
+        <button class="swatch selected" data-stone="0" title="青田石" aria-label="青田石"><canvas width="48" height="48"></canvas></button>
+        <button class="swatch" data-stone="1" title="田黄石" aria-label="田黄石"><canvas width="48" height="48"></canvas></button>
+        <button class="swatch" data-stone="2" title="鸡血石" aria-label="鸡血石"><canvas width="48" height="48"></canvas></button>
+        <button class="swatch" data-stone="3" title="芙蓉石" aria-label="芙蓉石"><canvas width="48" height="48"></canvas></button>
+      </div>
+      <button id="paste" title="蘸印泥 · 补充朱砂" aria-label="蘸印泥"><canvas width="264" height="24"></canvas></button>
+    </div>
+  </div>
+  <div id="sheets" aria-label="历史宣纸"></div>
+  <div id="ghost" hidden></div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="instructions"><h2>落笔 · 落印</h2><p>直接在宣纸上写字，笔速与压力影响墨迹。点击印石落印，拖动可精确放置；按住印石后上下拖动可调整印章尺寸。</p><p>点击色样更换纸张和石料，点击墨条或朱砂补充墨量。双指向下滑动或按 N 换一张新纸；历史缩略图可返回之前的作品。支持撤销与下载 PNG。</p><p class="credit">交互灵感来自 <a href="https://huozhi.im/lab/seal" target="_blank" rel="noopener">Huozhi · Seal</a>，独立实现。小篆字体：王心怡、季旭昇 · <a href="https://xiaoxue.iis.sinica.edu.tw/chongxi/" target="_blank" rel="noopener">崇羲篆體</a>（CC BY-ND 3.0 TW）。仅供书画艺术创作。</p><button id="close-help">继续创作</button></dialog>
+<script type="module" src="app.js"></script>
+</body></html>

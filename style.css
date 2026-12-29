@@ -1,0 +1,78 @@
+@font-face{font-family:ChongXi;src:url('assets/chongxi.otf') format('opentype');font-weight:400;font-style:normal;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper-w:272px;--paper-h:680px;--stone-size:216px}
+html,body{width:100%;min-height:100%;margin:0}
+body{background:#fdfdfc;color:#211e19;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;display:grid;place-items:center;min-height:100dvh;overflow:hidden;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,canvas[tabindex]:focus-visible{outline:1px solid #1f1f1a;outline-offset:3px;border-radius:5px}
+.quiet-head{position:fixed;top:20px;left:24px;right:24px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#87837b;z-index:4;opacity:.52;transition:opacity .2s}
+.quiet-head:hover,.quiet-head:focus-within{opacity:1}
+.quiet-head a{font-size:13px;color:inherit;text-decoration:none;letter-spacing:.09em}.quiet-head a span{font-family:Georgia,serif;font-size:11px;margin-left:5px}
+.quiet-head button{width:27px;height:27px;border:1px solid #dedbd4;border-radius:50%}
+#desk{position:relative;width:620px;height:var(--paper-h);display:grid;grid-template-columns:var(--paper-w) 260px;column-gap:88px;align-items:center;touch-action:none}
+.paper-zone{position:relative;width:var(--paper-w);height:var(--paper-h)}
+#paper{position:absolute;inset:0;background:#f1ead9;border-radius:1px;box-shadow:0 22px 34px -23px rgba(45,31,10,.34),0 1px 3px rgba(67,50,20,.1);overflow:hidden;touch-action:none;cursor:crosshair;transition:filter .25s,transform .32s}
+#paper.fresh{animation:fresh .45s cubic-bezier(.15,.85,.25,1)}
+@keyframes fresh{from{transform:translateY(-25px) rotate(-1.5deg);opacity:.5}to{transform:none;opacity:1}}
+#paper canvas{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#drawing{mix-blend-mode:multiply}
+#stamp-preview{position:absolute;pointer-events:none;border:1px dashed rgba(189,22,37,.4);transform:translate(-50%,-50%);z-index:2}
+.paper-controls{position:absolute;left:calc(100% + 4px);top:-6px;display:flex;flex-direction:column}
+.swatch{height:36px;width:36px;position:relative;display:grid;place-items:center;flex-shrink:0;border-radius:7px}
+.swatch:after{content:"";position:absolute;inset:3px;border:1px solid transparent;border-radius:6px;transition:border-color .16s}
+.swatch.selected:after{border-color:#1d1c1a;box-shadow:0 0 0 1px white inset}
+.swatch:hover:after{border-color:#a5a096}.swatch:active{transform:scale(.94)}
+.swatch canvas{width:26px;height:26px;border-radius:4px;border:1px solid #dedbd4}
+#brush-ink{position:absolute;left:calc(100% + 6px);bottom:-3px;width:16px;height:136px;display:grid;align-items:center;justify-items:start;padding-left:4px}
+#brush-ink canvas{width:6px;height:130px}
+.paper-tools{position:absolute;top:-34px;left:0;display:flex;gap:10px;opacity:0;transition:opacity .2s;align-items:center;color:#837b6d}
+.paper-zone:hover .paper-tools,.paper-zone:focus-within .paper-tools{opacity:1}
+.paper-tools button{width:25px;height:25px;border:1px solid #e2ded5;border-radius:6px;font-size:19px}
+.seal-zone{position:relative;width:260px;display:flex;flex-direction:column;align-items:center;gap:24px;height:414px;justify-content:space-between}
+.stone-stage{height:236px;width:260px;display:grid;place-items:center;position:relative}
+#seal{max-width:100%;width:var(--stone-size);height:var(--stone-size);display:block;cursor:grab;touch-action:none;filter:drop-shadow(0 5px 7px rgba(50,39,26,.24));transition:filter .2s,scale .2s cubic-bezier(.2,.8,.4,1);outline:none}
+#seal[data-shape="long"]{width:calc(var(--stone-size) * 1.18);height:calc(var(--stone-size) * .77)}
+#seal:active{cursor:grabbing}
+#seal.press{scale:1.045;filter:drop-shadow(0 7px 6px rgba(50,39,26,.15))}
+#seal.dragging{opacity:0}
+.seal-controls{width:144px;display:flex;flex-direction:column;align-items:center}
+.phrase-row{display:flex;align-items:center;width:144px;margin-bottom:20px;justify-content:space-between}
+.slip{position:relative;width:98px;height:34px;margin-left:5px;background:#f4efdf;border:1px solid #dcd7c9;border-radius:4px;overflow:hidden;background-image:repeating-linear-gradient(90deg,transparent 0 22px,rgba(174,42,36,.14) 22px 23px,transparent 23px 24px)}
+#phrase{width:100%;height:100%;background:transparent;border:0;outline:none;caret-color:#c62426;font-family:"Kaiti SC","KaiTi","STKaiti",serif;font-size:26px;line-height:32px;padding:0 3px;letter-spacing:1px}
+#phrase:focus-visible{box-shadow:inset 0 0 0 1px #bb9e65}
+.shape-row,.material-row{display:flex;width:144px}
+.shape{display:block;background:#c71528;width:18px;height:18px;border-radius:2px;box-shadow:inset 0 0 0 1px #ad1523}
+.shape.long{width:22px;height:14px}.shape.round{border-radius:50%}.shape.relief{font-family:serif;font-size:14px;color:white;line-height:19px;width:20px;height:20px}
+.shape-row.red-letter .shape:not(.relief){background:transparent;border:1.5px solid #c71528;box-shadow:none}
+.shape-row.red-letter .relief{background:transparent;border:1.5px solid #c71528;color:#c71528;box-shadow:none}
+.material-row canvas{border-radius:6px;width:25px;height:25px}
+#paste{width:144px;height:44px;display:grid;place-items:center}
+#paste canvas{width:132px;height:12px}
+#sheets{position:absolute;right:calc(100% + 22px);bottom:0;display:flex;flex-direction:column-reverse;gap:8px;max-height:100%;overflow:auto;scrollbar-width:none}
+.sheet-thumb{width:30px;height:72px;position:relative;border:1px solid #dfdbd0;border-radius:3px;box-shadow:0 3px 4px #27201714;overflow:hidden;flex-shrink:0}
+.sheet-thumb.active{outline:1px solid #222;outline-offset:2px}.sheet-thumb canvas{width:100%;height:100%;display:block}
+#ghost{position:fixed;z-index:8;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(4px 8px 4px #25201345)}
+#ghost canvas{display:block;width:100%;height:100%}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);font-size:12px;color:#5e554a;opacity:0;pointer-events:none;transition:opacity .2s;background:#fdfbf5e8;border:1px solid #ebe7db;padding:7px 13px;border-radius:5px;z-index:10;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+dialog{max-width:min(420px,90vw);border:1px solid #dcd4c2;border-radius:12px;background:#fcf8ed;padding:26px;box-shadow:0 22px 65px #38281c22;color:#322c23;line-height:1.75;font-size:14px}
+dialog::backdrop{background:#40372528}dialog h2{font-family:Georgia,"Kaiti SC",serif;margin:0 0 9px;letter-spacing:3px}dialog a{color:#9c2d30}dialog .credit{font-size:12px;color:#6b6255}#close-help{display:block;margin-left:auto;border:1px solid #b8a995;padding:6px 12px;border-radius:5px}
+@media(max-height:770px) and (min-width:701px){:root{--paper-h:calc(100dvh - 90px);--paper-w:calc(var(--paper-h) * .4)}#desk{width:calc(var(--paper-w) + 348px)}}
+@media(max-width:700px){
+ :root{--paper-w:clamp(138px,45.2vw,250px);--paper-h:calc(var(--paper-w)*2.5);--stone-size:clamp(116px,34.4vw,194px)}
+ #desk{width:calc(100vw - 32px);max-width:550px;grid-template-columns:var(--paper-w) 1fr;column-gap:30px;align-items:start}
+ .paper-controls{flex-direction:row;top:-38px;left:auto;right:-6px}
+ .paper-tools{top:auto;bottom:-35px;opacity:1;gap:8px}
+ .seal-zone{width:100%;height:auto;gap:14px;align-items:center;margin-top:22px}
+ .stone-stage{height:calc(var(--stone-size) + 9px);width:100%}
+ .seal-controls{width:144px;max-width:100%}
+ .phrase-row{margin-bottom:10px}
+ #seal[data-shape="long"]{max-width:100%}
+ #sheets{left:calc(var(--paper-w) + 40px);right:auto;bottom:0;flex-direction:row-reverse;max-width:calc(100% - var(--paper-w) - 40px)}
+ .sheet-thumb{width:25px;height:62px}
+ .quiet-head{top:13px;left:16px;right:16px}
+}
+@media(max-width:355px){#desk{column-gap:23px;width:calc(100vw - 22px)}.swatch{width:31px;height:31px}.seal-controls,.phrase-row,.shape-row,.material-row,#paste{width:124px}.slip{width:88px}}
+@media(max-height:510px){#desk{transform:scale(.73)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

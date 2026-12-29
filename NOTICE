@@ -17,3 +17,5 @@ https://github.com/BYVoid/OpenCC
 Apache License 2.0; license included in assets/OpenCC-LICENSE.txt.
 
 assets/glyph-codes.json is a list of supported code points, not a modified font.
+
+Seal Lab 5.0: assets/river-mists.webp is original generated artwork for this project. soundscape.js produces original procedural music/ambient sounds locally with Web Audio and no sampled recordings.

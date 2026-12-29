@@ -9,10 +9,12 @@ export function canvas(w,h){const c=document.createElement('canvas');c.width=w;c
 export function rounded(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
 export function outline(ctx,shape,x,y,w,h,r=18){ctx.beginPath();if(shape==='round')ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);else ctx.roundRect(x,y,w,h,Math.min(r,w/5,h/5))}
 const paperCache=new Map();
-export function paperTexture(kind,seed=82){
- const key=kind+seed;if(paperCache.has(key))return paperCache.get(key);
- const w=640,h=1600,c=canvas(w,h),ctx=c.getContext('2d'),d=ctx.createImageData(w,h),a=d.data;
- const red=kind==='red',aged=kind==='aged',mist=kind==='mist',random=rng(seed);
+let landscapeImage=null;
+export function setLandscapeImage(img){landscapeImage=img;for(const k of paperCache.keys())if(k.startsWith('landscape:'))paperCache.delete(k)}
+export function paperTexture(kind,seed=82,w=640,h=1600){
+ const key=kind+":"+seed+":"+w+":"+h;if(paperCache.has(key))return paperCache.get(key);
+ const c=canvas(w,h),ctx=c.getContext('2d'),d=ctx.createImageData(w,h),a=d.data;
+ const red=kind==='red',aged=kind==='aged',mist=kind==='mist'||kind==='landscape',random=rng(seed);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=(y*w+x)*4,p=noise(x/180,y/210,seed),q=noise(x/48,y/74,seed+7),r=noise(x/13,y/20,seed+17),grain=hash(x,y,seed)-.5;
   const direction=Math.sin((x+y*.32+noise(x/80,y/80,seed+4)*11)/1.6)*.8;
@@ -32,7 +34,7 @@ export function paperTexture(kind,seed=82){
   // softened into the paper. Writing remains the subject.
   const mistRnd=rng(seed+441);
   for(let layer=0;layer<4;layer++){
-   const base=h*(.84+layer*.041),amp=80+layer*19;
+   const base=h*(.84+layer*.041),amp=(80+layer*19)*Math.min(1,h/1600);
    const ridge=x=>base-amp*(.33+.51*noise(x/(166-layer*19),layer*4,seed+layer*44)+.15*noise(x/40,layer*8,seed+layer*19)+.05*noise(x/9,layer*5,seed+layer*22));
    const grad=ctx.createLinearGradient(0,base-amp-25,0,base+105);
    grad.addColorStop(0,'rgba(85,106,106,'+(.07+layer*.018)+')');grad.addColorStop(.48,'rgba(102,122,116,'+(.058+layer*.016)+')');grad.addColorStop(1,'rgba(102,122,116,0)');
@@ -44,9 +46,15 @@ export function paperTexture(kind,seed=82){
   }
  }
  if(aged){for(let i=0;i<55;i++){const x=random()*w,y=random()*h,r=2+random()*9;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(139,95,42,.07)');g.addColorStop(1,'rgba(139,95,42,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}}
+ if(kind==='landscape'&&landscapeImage){
+  const r=Math.max(w/landscapeImage.naturalWidth,h/landscapeImage.naturalHeight),dw=landscapeImage.naturalWidth*r,dh=landscapeImage.naturalHeight*r;
+  ctx.globalAlpha=.90;ctx.drawImage(landscapeImage,(w-dw)/2,(h-dh)/2,dw,dh);ctx.globalAlpha=1;
+  // Art remains pale and writable even after high-contrast display conversion.
+  ctx.fillStyle='rgba(248,244,229,.12)';ctx.fillRect(0,0,w,h);
+ }
  if(kind==='grid'){
-  const margin=32,cell=288,top=80;ctx.lineWidth=1.25;ctx.strokeStyle='rgba(193,64,47,.48)';ctx.strokeRect(margin,top,cell*2,cell*5);
-  for(let row=0;row<5;row++)for(let col=0;col<2;col++){let x=margin+cell*col,y=top+cell*row;
+  const cols=w>h?5:2,rows=w>h?2:5,cell=(w===640&&h===1600?288:Math.min(w/cols,h/rows)-32),margin=(w-cols*cell)/2,top=(h-rows*cell)/2;ctx.lineWidth=1.25;ctx.strokeStyle='rgba(193,64,47,.48)';ctx.strokeRect(margin,top,cell*cols,cell*rows);
+  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){let x=margin+cell*col,y=top+cell*row;
    ctx.setLineDash([]);ctx.strokeStyle='rgba(193,64,47,.38)';ctx.strokeRect(x,y,cell,cell);
    ctx.setLineDash([5,6]);ctx.strokeStyle='rgba(192,66,48,.41)';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+cell,y+cell);ctx.moveTo(x+cell,y);ctx.lineTo(x,y+cell);ctx.moveTo(x+cell/2,y);ctx.lineTo(x+cell/2,y+cell);ctx.moveTo(x,y+cell/2);ctx.lineTo(x+cell,y+cell/2);ctx.stroke()
   }ctx.setLineDash([])

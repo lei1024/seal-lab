@@ -6,6 +6,13 @@
 
 > 交互研究与独立实现，灵感来源：[Huozhi · Seal](https://huozhi.im/lab/seal)。本站并非原作者作品或官方版本；没有复制其源码、纹理、图像或字体文件。
 
+## 实际界面
+
+<p align="center">
+  <img src="docs/desktop.png" width="68%" alt="宣纸与手写、落印实际界面" />
+  <img src="docs/mobile.png" width="22%" alt="移动端圆形芙蓉石与米字格" />
+</p>
+
 ## 操作
 
 - 输入印文（1–8 字），或随机挑选一句。
@@ -36,3 +43,9 @@ python3 -m http.server 8080
 - 「崇羲篆體」由王心怡、季旭昇制作，中研院小學堂释出。[官方授权与下载](https://xiaoxue.iis.sinica.edu.tw/chongxi/copyright.htm)：CC BY-ND 3.0 TW or later，遵循署名与禁止改作。所附 OTF 为原始未修改版本；镜像来源 [OpenSmallSealConverter](https://github.com/SEKY443/OpenSmallSealConverter/tree/main/public/fonts)，SHA 对照见 NOTICE。该字体不属于本站 MIT 许可。
 - OpenCC 简繁字符字典 [BYVoid/OpenCC](https://github.com/BYVoid/OpenCC) Apache-2.0，见 assets/OpenCC-LICENSE.txt。
 - 除以上明确授权材料外，全部可见表面（石、纸、墨、印迹）为程序实时生成。
+
+## 验收记录
+
+- 桌面 1440×900、手机 390×844 的 Chrome 隔离浏览器：布局、点击落印、拖印、书写、三种纸、四种石、三种印面、阴阳刻、自定义印文、补墨、撤销、浏览器持久化。
+- 双指下滑创建新纸；PNG 导出实际得到 640×1600 文件。
+- GitHub Pages 公开地址返回 HTTP 200，字体与脚本成功加载，并实际完成改字、点击和拖印。

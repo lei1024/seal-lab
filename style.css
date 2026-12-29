@@ -263,3 +263,20 @@ html:has(body.wide-paper){overflow-x:hidden;scrollbar-width:none}
  body.wide-paper.focus-paper #desk{width:var(--paper-w);height:var(--paper-h);margin:32px 0 0;grid-template-columns:var(--paper-w);grid-template-rows:var(--paper-h);column-gap:0}
  body.wide-paper.focus-paper .paper-controls{top:-32px;right:0}
 }
+
+/* The transparent header must not intercept the paper toolbar in short windows. */
+.quiet-head{pointer-events:none}
+.quiet-head .wordmark,.quiet-head .header-actions{pointer-events:auto}
+.global-format{display:flex;align-items:center;gap:2px;padding:3px;border-radius:6px;border:1px solid var(--studio-rule);background:#faf7efdb;flex:none}
+.global-format button{width:auto;height:28px;display:flex;gap:4px;align-items:center;padding:0 8px;border:0!important;border-radius:3px!important;color:#766953;font-size:11px;letter-spacing:.04em;white-space:nowrap}
+.global-format button.selected{background:#a3372c;color:#fff9ee}
+body:not(.wide-paper) .format-tabs{z-index:5}
+@media(max-width:700px){
+ .global-format{padding:2px;gap:1px}
+ .global-format button{height:26px;padding:0 5px;font-size:10px}
+ .global-format svg{display:none}
+ .header-actions{gap:3px}
+ .quiet-head .brand-name{display:none}
+ .header-actions #gallery span{display:none}
+}
+@media(max-width:355px){.global-format button{padding:0 4px}.header-actions #scenic-mode,.header-actions #sound-toggle,.header-actions #focus-mode,.header-actions #gallery{padding:0 5px}.header-actions #help{height:27px;width:27px}}

@@ -1,6 +1,6 @@
 // Continuous brush: streamed pointer samples, curved centre line, pressure and
 // direction-aware bristles. Dry gaps are transparent, never white erasures.
-import {clamp,hash} from './art.js?v=5';
+import {clamp,hash} from './art.js?v=5.1';
 const mix=(a,b,t)=>a+(b-a)*t;
 const distance=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
 function cat(a,b,c,d,t){return .5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t)}

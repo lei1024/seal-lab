@@ -1,7 +1,7 @@
-import {canvas,clamp,hash,setLandscapeImage,paperTexture,stoneTexture,makeSeal,impression,paintMark,paintMeter,setGlyphData,getCharacters} from './art.js?v=5';
-import {LandscapeSound} from './soundscape.js?v=5';
-import {findStampPosition,mountArtwork,mounts} from './composition.js?v=5';
-import {initialBrushState,brushPendingFrom,drawBrushTo,paintBrush,paintRestingTip} from './brush.js?v=5';
+import {canvas,clamp,hash,setLandscapeImage,paperTexture,stoneTexture,makeSeal,impression,paintMark,paintMeter,setGlyphData,getCharacters} from './art.js?v=5.1';
+import {LandscapeSound} from './soundscape.js?v=5.1';
+import {findStampPosition,mountArtwork,mounts} from './composition.js?v=5.1';
+import {initialBrushState,brushPendingFrom,drawBrushTo,paintBrush,paintRestingTip} from './brush.js?v=5.1';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const paper=$('#paper'),paperLayer=$('#paper-texture'),drawing=$('#drawing'),draw=drawing.getContext('2d'),seal=$('#seal'),phrase=$('#phrase'),preview=$('#stamp-preview'),ghost=$('#ghost');
@@ -92,7 +92,7 @@ function scheduleHistory(){
 }
 function selectSheet(animate=true){currentStroke=null;strokePointer=null;paperPointers.clear();twoFinger=null;clearLive();[W,H]=dimensions(getSheet());document.body.classList.toggle('wide-paper',W>H);for(const layer of [paperLayer,base,wet,tip]){if(layer.width!==W||layer.height!==H){layer.width=W;layer.height=H}}renderPaper();buildBase();scheduleHistory();meters();save();if(animate){paper.classList.remove('fresh');void paper.offsetWidth;paper.classList.add('fresh')}}
 function newSheet(kind=getSheet().kind,format=getSheet().format||'vertical'){if(flight){toast('等待印石归位');return}if(currentStroke&&!twoFinger)commitStroke();if(!getSheet().actions.length){getSheet().kind=kind;getSheet().format=format;getSheet().seed=seed();selectSheet();return}
- state.sheets.push(sheet(kind,format));if(state.sheets.length>15)state.sheets.shift();state.active=state.sheets.length-1;selectSheet()
+ state.sheets.push(sheet(kind,format));state.active=state.sheets.length-1;selectSheet()
 }
 function addAction(a){getSheet().actions.push(a);drawAction(baseCtx,a);scheduleHistory();save()}
 function undo(){if(currentStroke)commitStroke();if(!getSheet().actions.length){toast('这张纸还是空白的');return}getSheet().actions.pop();buildBase();scheduleHistory();save()}
@@ -262,7 +262,16 @@ window.addEventListener('pointerup',e=>releaseSeal(e));window.addEventListener('
 seal.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();defaultStamp()}});
 seal.addEventListener('wheel',e=>{e.preventDefault();state.stampSize=clamp(state.stampSize+(e.deltaY<0?12:-12),52,360);toast('印章大小 '+Math.round(state.stampSize/Math.min(W,H)*100)+'% 短边');save()},{passive:false});
 $$('[data-paper]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.paper!==getSheet().kind)newSheet(b.dataset.paper,b.dataset.paper==='landscape'?'wide':(getSheet().format||'vertical'))}));
-$$('[data-format]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.format!==(getSheet().format||'vertical'))newSheet(getSheet().kind==='landscape'&&b.dataset.format==='vertical'?'mist':getSheet().kind,b.dataset.format)}))
+function switchFormat(format){
+ if(format===(getSheet().format||'vertical'))return;
+ if(flight){toast('正在落印，请待印石归位');return}
+ const kind=format==='wide'?'landscape':getSheet().kind==='landscape'?'mist':getSheet().kind;
+ const old=getSheet(),previous=old.actions.length;
+ newSheet(kind,format);
+ // Create no destructive edit to the earlier page; it remains in the history.
+ if(getSheet().format===format)toast((format==='wide'?'已展开横卷':'已展开竖轴')+(previous?' · 旧作已保留':''));
+}
+$$('[data-format]').forEach(b=>b.addEventListener('click',()=>switchFormat(b.dataset.format)))
 $$('[data-shape]').forEach(b=>b.addEventListener('click',()=>{state.shape=b.dataset.shape;stampSeed=seed();renderSeal();save()}))
 $$('[data-stone]').forEach(b=>b.addEventListener('click',()=>{state.material=Number(b.dataset.stone);renderSeal();save()}))
 $('#relief').addEventListener('click',()=>{state.relief=!state.relief;stampSeed=seed();renderSeal();save()})
@@ -294,7 +303,7 @@ $$('[data-mount]').forEach(b=>b.addEventListener('click',()=>{mountChoice=b.data
 for(const id of ['work-title','work-signature','work-label'])$('#'+id).addEventListener('input',mountedPreview);
 $('#save-mounted').addEventListener('click',()=>{const button=$('#save-mounted');button.disabled=true;const caption=button.innerHTML;button.textContent='正在绘制高清作品…';const detail=canvas(W*2,H*2),g=detail.getContext('2d');g.scale(2,2);for(const a of getSheet().actions)drawAction(g,a);const c=mountArtwork(paperLayer,detail,workSettings(),2);c.toBlob(blob=>{button.disabled=false;button.innerHTML=caption;if(!blob){toast('导出失败，请重试');return}const a=document.createElement('a');a.download='印间-'+($('#work-title').value.trim()||'无题')+'.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);toast('装裱作品已导出')},'image/png')});
 $('#help').addEventListener('click',()=>$('#instructions').showModal());$('#close-help').addEventListener('click',()=>$('#instructions').close())
-window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement||$('#instructions').open||$('#mount-dialog').open)return;if(e.key.toLowerCase()==='n'){newSheet();e.preventDefault()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){undo();e.preventDefault()}})
+window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement||$('#instructions').open||$('#mount-dialog').open)return;if(e.key.toLowerCase()==='n'){newSheet();e.preventDefault()}if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&['h','v'].includes(e.key.toLowerCase())){switchFormat(e.key.toLowerCase()==='h'?'wide':'vertical');e.preventDefault()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){undo();e.preventDefault()}})
 function drawSwatches(){
  for(const b of $$('[data-paper]')){
   const c=b.querySelector('canvas'),g=c.getContext('2d'),kind=b.dataset.paper,tone={plain:'#f4efe1',red:'#b52b21',aged:'#e9d8b5',mist:'#edefe5',landscape:'#e7e8dc',grid:'#f4efe1'}[kind];
@@ -308,5 +317,5 @@ function drawSwatches(){
 }
 drawSwatches();selectSheet(false);renderSeal();
 const landscape=new Image();landscape.onload=()=>{setLandscapeImage(landscape);scenicLoaded=true;drawSwatches();if(getSheet().kind==='landscape'){renderPaper();scheduleHistory()}else scheduleHistory()};
-landscape.src='assets/river-mists.webp?v=5';
+landscape.src='assets/river-mists.webp?v=5.1';
 Promise.all([document.fonts.load('30px ChongXi','魚鳥山水'),fetch('assets/STCharacters.txt').then(r=>{if(!r.ok)throw Error('dictionary');return r.text()}),fetch('assets/glyph-codes.json').then(r=>{if(!r.ok)throw Error('coverage');return r.json()})]).then(([,map,codes])=>{setGlyphData(map,codes);fontLoaded=true;cachedMarks.clear();if(currentStroke){fontRefreshPending=true;return}renderSeal();buildBase();scheduleHistory()}).catch(()=>toast('篆书暂未加载，当前使用系统字体。'));

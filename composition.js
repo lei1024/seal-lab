@@ -1,4 +1,4 @@
-import {canvas,clamp} from './art.js?v=5';
+import {canvas,clamp} from './art.js?v=5.1';
 export const mounts={
   silk:{name:'素绫',bg:'#e9e3d4',rail:'#a49b84',rule:'#aba28b',ink:'#544e42',tag:'素绫装裱'},
   charcoal:{name:'玄墨',bg:'#252c2b',rail:'#666f66',rule:'#768277',ink:'#ded8c9',tag:'玄墨装裱'},
